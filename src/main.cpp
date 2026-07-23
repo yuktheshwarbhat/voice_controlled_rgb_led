@@ -1,7 +1,7 @@
 #include <WiFi.h>
 #include <WebServer.h>
 
-const char* WIFI_SSID     = "user_name";
+const char* WIFI_SSID     = "uname";
 const char* WIFI_PASSWORD = "password";
 
 // ---- Pin config (Common Cathode RGB) ----
@@ -33,8 +33,8 @@ void handleVoiceCommand() {
     color.toLowerCase();
     Serial.println("Received color command: " + color);
     
-    if (color == "red")       { setRGB(255, 0, 0); }
-    else if (color == "green"){ setRGB(0, 255, 0); }
+    if (color == "red")       { setRGB(0, 255, 0); }//{ setRGB(255, 0, 0); }
+    else if (color == "green"){ setRGB(255, 0, 0); }//{ setRGB(0, 255, 0); }
     else if (color == "blue") { setRGB(0, 0, 255); }
     else if (color == "white"){ setRGB(255, 255, 255); }
     else if (color == "off")  { setRGB(0, 0, 0); }
