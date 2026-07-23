@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP32 Voice RGB Control</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; padding: 40px; background: #f4f4f4; }
+    .mic-btn {
+      padding: 20px 40px; font-size: 1.5em; border: none; border-radius: 50px;
+      background: #2323e0; color: white; cursor: pointer; transition: 0.3s;
+    }
+    .mic-btn:active { background: #1a1ab0; transform: scale(0.95); }
+    .status { margin-top: 20px; font-size: 1.2em; color: #555; }
+    .esp-status { margin-top: 10px; font-size: 1em; color: #008000; }
+  </style>
+</head>
+<body>
+
+  <h1>🎙️ Voice RGB Controller</h1>
+  <button class="mic-btn" id="micBtn" onclick="startListening()">Hold to Speak</button>
+  <p class="status" id="statusText">Tap the button and say: "Red", "Blue", "Green", "White", or "Off"</p>
+  <p class="esp-status" id="espResponse"></p>
+
+  <script>
+    const ESP32_IP = "http://192.168.1.100"; // <-- add esp32 ip address here
+
+    // Check for browser support
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert("Your browser does not support the Web Speech API. Try Chrome or Edge.");
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      document.getElementById("statusText").innerText = "Listening...";
+      document.getElementById("micBtn").style.background = "#e02323";
+    };
+
+    recognition.onend = () => {
+      document.getElementById("statusText").innerText = "Tap the button and say: 'Red', 'Blue', 'Green', 'White', or 'Off'";
+      document.getElementById("micBtn").style.background = "#2323e0";
+    };
+
+    recognition.onresult = (event) => {
+      const transcript = event.results[0][0].transcript.toLowerCase().trim();
+      document.getElementById("statusText").innerText = `Heard: "${transcript}"`;
+      
+      // Simple keyword matching
+      let color = "";
+      if (transcript.includes("red")) color = "red";
+      else if (transcript.includes("green")) color = "green";
+      else if (transcript.includes("blue")) color = "blue";
+      else if (transcript.includes("white")) color = "white";
+      else if (transcript.includes("off") || transcript.includes("black")) color = "off";
+
+      if (color) {
+        sendCommand(color);
+      } else {
+        document.getElementById("espResponse").innerText = "Command not recognized. Try again.";
+      }
+    };
+
+    function startListening() {
+      recognition.start();
+    }
+
+    function sendCommand(color) {
+      document.getElementById("espResponse").innerText = "Sending command...";
+      fetch(`${ESP32_IP}/voice?color=${color}`)
+        .then(response => response.text())
+        .then(data => {
+          document.getElementById("espResponse").innerText = `ESP32 success log: ${data}`;
+        })
+        .catch(err => {
+          document.getElementById("espResponse").innerText = "ESP error log : Failed to reach ESP32. Check IP and Wi-Fi.";
+        });
+    }
+  </script>
+</body>
+</html>
