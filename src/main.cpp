@@ -1,5 +1,6 @@
 #include <WiFi.h>
 #include <WebServer.h>
+#include <Update.h>
 
 const char* WIFI_SSID     = "uname";
 const char* WIFI_PASSWORD = "password";
@@ -71,6 +72,47 @@ void setup() {
   // Route for voice commands
   server.on("/voice", HTTP_GET, handleVoiceCommand);
   
+  /****************** OTA Routers start*************/
+  //Serve HTML upload page 
+  server.on("/update",HTTP_GET, []() {
+    server.sendHeader("Connection", "close");
+    String html = "<!DOCTYPE html><html><body style='font-family:Arial; text-align:center; padding:50px;'>";
+    html += "<h2>ESP32 Firmware Update</h2>";
+    html += "<form method='POST' action='/update' enctype='multipart/form-data'>";
+    html += "<input type='file' name='update' accept='.bin'><br><br>";
+    html += "<input type='submit' value='Upload & Install' style='padding:10px 20px;'>";
+    html += "</form></body></html>";
+    server.send(200, "text/html", html);
+  });
+
+  //Handle firmware upload and flashing.
+  server.on("/update", HTTP_POST, []() {
+    server.sendHeader("Connection", "close");
+    server.send(200, "text/plain", (Update.hasError()) ? "FAIL" : "OK. Rebooting...");
+    delay(1000);
+    ESP.restart();
+  }, []() {
+    HTTPUpload& upload = server.upload();
+    if (upload.status == UPLOAD_FILE_START) {
+      Serial.printf("Update: %s\n", upload.filename.c_str());
+      if (!Update.begin(UPDATE_SIZE_UNKNOWN)) { // Start with max available size
+        Update.printError(Serial);
+      }
+    } else if (upload.status == UPLOAD_FILE_WRITE) {
+      // Flashes the data to the ESP32 flash memory
+      if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
+        Update.printError(Serial);
+      }
+    } else if (upload.status == UPLOAD_FILE_END) {
+      if (Update.end(true)) { // True to set the size to the current progress
+        Serial.printf("Update Success: %u\nRebooting...\n", upload.totalSize);
+      } else {
+        Update.printError(Serial);
+      }
+    }
+  });
+  /****************** OTA Routers end*************/
+
   server.begin();
   Serial.println("HTTP server started");
 }
