@@ -2,7 +2,7 @@
 #include <WebServer.h>
 #include <Update.h>
 
-const char* WIFI_SSID     = "uname";
+const char* WIFI_SSID     = "username";
 const char* WIFI_PASSWORD = "password";
 
 // ---- Pin config (Common Cathode RGB) ----
