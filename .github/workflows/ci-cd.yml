@@ -1,0 +1,15 @@
+  deploy-ota:
+    needs: build-firmware
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' # Only deploy from main branch
+    steps:
+      - name: Download Artifact
+        uses: actions/download-artifact@v3
+        with:
+          name: esp32-firmware-bin
+
+      - name: Flash ESP32 Over-The-Air
+        run: |
+          pip install esptool
+          # Replace with your ESP32's IP and OTA password
+          python -m esptool --esp32 --port 192.168.1.100 --baud 115200 write_flash 0x10000 firmware.bin
